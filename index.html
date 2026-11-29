@@ -32,6 +32,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
 .num{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .num input{font:inherit;font-size:17px;width:120px;min-height:46px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .num span{color:var(--mute);font-size:14px}
+.medi{font-size:17px;min-width:90px;min-height:46px;padding:8px 12px;border-radius:10px;border:1.5px dashed var(--line);background:var(--card);color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;display:flex;align-items:center}
 .err{color:var(--loss);font-size:14px;min-height:20px;margin-top:4px}
 .big{font-size:clamp(44px,9vw,68px);line-height:1;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
 .big small{font-size:.38em;font-weight:400;color:var(--mute);margin-left:6px}
@@ -40,6 +41,14 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
 .res p{margin:0;font-size:13px;color:var(--mute)}
 .res strong{display:block;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chain{margin-top:22px}
+.outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.pt{width:100%;border-collapse:collapse;margin-top:18px;font-size:14px;background:var(--bg);border-radius:10px;overflow:hidden}
+.pt th,.pt td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pt th:first-child,.pt td:first-child{text-align:left;white-space:normal}
+.pt th{font-weight:400;color:var(--mute);font-size:13px}
+.pt td:last-child{font-weight:700;color:var(--acc)}
+.pt tr:last-child td{border-bottom:0}
 .facline{margin:12px 0 0;font-size:15px}.facline b{font-variant-numeric:tabular-nums}.facline span{display:block;font-size:13px;color:var(--mute)}
 .bar{display:grid;grid-template-columns:7.2em minmax(0,1fr) 4.6em;align-items:center;gap:10px;margin:7px 0;font-size:14px}
 .bar .t{height:22px;border-radius:5px;background:var(--line);overflow:hidden;display:flex}
@@ -57,8 +66,8 @@ h2{font-size:18px;margin:0 0 4px}
 </head>
 <body>
 <div class="wrap">
-<h1>Von der Modul- zur Leuchten&shy;lichtausbeute</h1>
-<p class="lead">Wie viel Leistung braucht eine Leuchte wirklich, wenn man Treiber- und Leuchtenverluste mitrechnet? Farbtemperatur wählen, Wirkungsgrade einstellen.</p>
+<h1>Von der Modul- zur Leuchten&shy;lichtausbeute und vom Lux zum MEDI</h1>
+<p class="lead">Wie viel Leistung braucht eine Leuchte wirklich, wenn man Treiber- und Leuchtenverluste mitrechnet? Farbtemperatur wählen, Wirkungsgrade einstellen, Verhältnis Beleuchtungsstärke auf der Fläche und am Auge wählen und die MEDI-Werte am Auge beobachten.</p>
 
 <div class="grid">
 <section class="card" aria-label="Eingaben">
@@ -73,10 +82,21 @@ h2{font-size:18px;margin:0 0 4px}
     <label class="lbl" for="lb"><span>Leuchtenbetriebswirkungsgrad η<sub>LB</sub></span> <b id="lbv">0,80</b></label>
     <input type="range" id="lb" min="0.50" max="1.00" step="0.01" value="0.80">
   </div>
-  <div class="row" style="margin-bottom:0">
-    <label class="lbl" for="pin"><span>Lichtstrom im Raum Φ<sub>L</sub> je m² (aus der Simulation)</span></label>
-    <div class="num"><input type="text" inputmode="decimal" id="pin" value="500"><span>lm/m²</span></div>
+  <div class="row">
+    <label class="lbl" for="pin"><span>Beleuchtungsstärke auf der Nutzfläche E<sub>h</sub> (eintragen aus Simulation)</span></label>
+    <div class="num"><input type="text" inputmode="decimal" id="pin" value="500"><span>lx</span></div>
     <div class="err" id="err" aria-live="polite"></div>
+  </div>
+  <div class="row">
+    <label class="lbl" for="rt"><span>Verhältnis E<sub>h</sub> : E<sub>Auge</sub> (E<sub>v</sub>, E<sub>sz</sub> oder E<sub>z</sub>)</span> <b id="rtv">2,0 : 1</b></label>
+    <input type="range" id="rt" min="0.5" max="5" step="0.1" value="2">
+  </div>
+  <div class="row" style="margin-bottom:0">
+    <div class="outs">
+      <div><p class="lbl"><span>Beleuchtungsstärke am Auge</span></p><div class="num"><output id="eau" class="medi">–</output><span>lx</span></div></div>
+      <div><p class="lbl"><span>MEDI am Auge = E<sub>Auge</sub> × MDER</span></p><div class="num"><output id="medi" class="medi" aria-live="polite">–</output><span>lx MEDI</span></div></div>
+    </div>
+    <p class="hint" id="mder"></p>
   </div>
 </section>
 
@@ -84,16 +104,20 @@ h2{font-size:18px;margin:0 0 4px}
   <p class="lbl">Wirksame Leuchtenlichtausbeute</p>
   <div class="big" id="eff">–</div>
   <p class="facline" id="fac">–</p>
-  <div class="res">
-    <div><p>Leistung bisher (nur η<sub>v</sub>)</p><strong id="old">–</strong></div>
-    <div><p>Leistung korrigiert</p><strong id="cor" style="color:var(--acc)">–</strong></div>
-  </div>
+  <table class="pt">
+    <thead><tr><th>Spezifische installierte Leistung</th><th>bisher (nur η<sub>v</sub>)</th><th>korrigiert</th></tr></thead>
+    <tbody>
+      <tr><td>W/m²</td><td id="o1">–</td><td id="c1">–</td></tr>
+      <tr><td>W/(m² · 100 lx) auf der Fläche</td><td id="o2">–</td><td id="c2">–</td></tr>
+      <tr><td>W/(m² · 100 lx MEDI) am Auge</td><td id="o3">–</td><td id="c3">–</td></tr>
+    </tbody>
+  </table>
   <div class="chain" aria-label="Verlustkette">
     <div class="bar"><span>LED-Modul η<sub>v</sub></span><div class="t"><div class="f" id="b1"></div></div><span class="v" id="v1"></span></div>
     <div class="bar"><span>nach Treiber</span><div class="t"><div class="f" id="b2"></div><div class="l" id="l2"></div></div><span class="v" id="v2"></span></div>
     <div class="bar"><span>nach Leuchte</span><div class="t"><div class="f" id="b3"></div><div class="l" id="l3"></div></div><span class="v" id="v3"></span></div>
   </div>
-  <p class="form">P = Φ<sub>L</sub> / (η<sub>v</sub> · η<sub>BG</sub> · η<sub>LB</sub>)</p>
+  <p class="form">P/A = E<sub>h</sub> / (η<sub>v</sub> · η<sub>BG</sub> · η<sub>LB</sub>)<br>MEDI = E<sub>h</sub> / (E<sub>h</sub>:E<sub>Auge</sub>) · MDER</p>
 </section>
 </div>
 
@@ -106,11 +130,12 @@ h2{font-size:18px;margin:0 0 4px}
   <div class="fig"><svg id="ch" role="img" aria-label="Lichtausbeute des LED-Moduls und wirksame Leuchtenlichtausbeute über der Farbtemperatur"></svg></div>
 </section>
 
-<p class="note">Lichtausbeuten der LED-Module nach einer Studie, zusammengestellt für ein Fachbuch zur Lichtplanung. Zwischen den Stützstellen ist die Kurve linear verbunden. Die Wirkungsgrade sind Annahmen zum Ausprobieren und ersetzen keine Herstellerangaben.</p>
+<p class="note">Lichtausbeuten der LED-Module nach einer Studie, zusammengestellt für ein Fachbuch zur Lichtplanung. Zwischen den Stützstellen ist die Kurve linear verbunden. Die Wirkungsgrade sind Annahmen zum Ausprobieren und ersetzen keine Herstellerangaben. Die MDER-Werte sind typische Werte je Farbtemperatur. Der tatsächliche MDER hängt vom Spektrum der eingesetzten LED ab und kann bei gleicher Farbtemperatur abweichen, etwa zwischen Ra 80 und Ra 90.</p>
 </div>
 
 <script>
 {
+const MDER={2200:0.309,2700:0.43,3000:0.496,3500:0.597,4000:0.685,5000:0.823,5700:0.89,6500:0.937};
 const D=[[2200,131.1],[2700,151.9],[3000,157.3],[3500,161.3],[4000,163.3],[5000,166.5],[5700,165.9],[6500,163.6]];
 const SW={2200:'#ff9b3d',2700:'#ffb35c',3000:'#ffc27a',3500:'#ffd29c',4000:'#ffe3c2',5000:'#f5f1ea',5700:'#e6ecf7',6500:'#d2def5'};
 const fmt=(v,d)=>v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -148,16 +173,27 @@ function upd(){
   $('bgv').textContent=fmt(bg,2);$('lbv').textContent=fmt(lb,2);
   $('eff').innerHTML=`${fmt(ev*bg*lb,1)}<small>lm/W</small>`;
   $('fac').innerHTML=`Faktor auf die Leistung: <b>× ${fmt(fac,2)}</b> (+${fmt((fac-1)*100,0)} %)<span>Der Faktor hängt nur von η<sub>BG</sub> und η<sub>LB</sub> ab, nicht von der Farbtemperatur.</span>`;
+  const rt=+$('rt').value,md=MDER[sel],ee=ev*bg*lb;
+  $('rtv').textContent=fmt(rt,1)+' : 1';
+  $('mder').textContent='MDER '+fmt(md,3)+' bei '+sel.toLocaleString('de-DE')+' K';
   const raw=$('pin').value.trim().replace(',','.'),p=parseFloat(raw);
-  if(raw===''||isNaN(p)||p<0||!/^\d*\.?\d*$/.test(raw)){$('err').textContent='Bitte eine Zahl ≥ 0 eingeben, z. B. 500';$('old').textContent='–';$('cor').textContent='–';}
-  else{$('err').textContent='';$('old').textContent=fmt(p/ev,2)+' W/m²';$('cor').textContent=fmt(p/(ev*bg*lb),2)+' W/m²';}
+  const ids=['o1','c1','o2','c2','o3','c3','eau','medi'];
+  if(raw===''||isNaN(p)||p<=0||!/^\d*\.?\d*$/.test(raw)){$('err').textContent='Bitte eine Zahl > 0 eingeben, z. B. 500';ids.forEach(i=>$(i).textContent='–');}
+  else{
+    $('err').textContent='';
+    const ea=p/rt,me=ea*md;
+    $('eau').textContent=fmt(ea,0);$('medi').textContent=fmt(me,0);
+    $('o1').textContent=fmt(p/ev,2);$('c1').textContent=fmt(p/ee,2);
+    $('o2').textContent=fmt(100/ev,2);$('c2').textContent=fmt(100/ee,2);
+    $('o3').textContent=fmt(100*p/(ev*me),2);$('c3').textContent=fmt(100*p/(ee*me),2);
+  }
   const mx=170,w1=ev/mx*100,w2=ev*bg/mx*100,w3=ev*bg*lb/mx*100;
   $('b1').style.width=w1+'%';$('v1').textContent=fmt(ev,1);
   $('b2').style.width=w2+'%';$('l2').style.width=(w1-w2)+'%';$('v2').textContent=fmt(ev*bg,1);
   $('b3').style.width=w3+'%';$('l3').style.width=(w1-w3)+'%';$('v3').textContent=fmt(ev*bg*lb,1);
   draw();
 }
-['bg','lb','pin'].forEach(id=>$(id).addEventListener('input',upd));
+['bg','lb','pin','rt'].forEach(id=>$(id).addEventListener('input',upd));
 upd();
 }
 </script>
